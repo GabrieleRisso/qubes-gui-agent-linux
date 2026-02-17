@@ -27,8 +27,11 @@ fi
 
 echo "GUI_OPTS=$gui_opts" >> /var/run/qubes-service-environment
 
-# 2**30
-echo 1073741824 > /sys/module/xen_gntalloc/parameters/limit
+# Set Xen grant allocation limit (only applicable under Xen)
+if [ -e /sys/module/xen_gntalloc/parameters/limit ]; then
+    # 2**30
+    echo 1073741824 > /sys/module/xen_gntalloc/parameters/limit
+fi
 
 # unbind Xen VGA adapter from bochs
 driver=/sys/bus/pci/drivers/bochs-drm

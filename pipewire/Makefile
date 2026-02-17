@@ -1,8 +1,9 @@
-extra_cflags := $(shell pkg-config --cflags libpipewire-0.3 vchan-xen) \
+VCHAN_PKG = $(if $(BACKEND_VMM),vchan-$(BACKEND_VMM),vchan)
+extra_cflags := $(shell pkg-config --cflags libpipewire-0.3 $(VCHAN_PKG)) \
   -fno-strict-aliasing -fno-strict-overflow \
   -fno-delete-null-pointer-checks -fPIC -Wall -Wextra -Werror \
   -Wno-missing-field-initializers -Wno-unused-parameter -ggdb -O2
-extra_ldflags :=  $(shell pkg-config --libs libpipewire-0.3 vchan-xen) -lqubesdb
+extra_ldflags :=  $(shell pkg-config --libs libpipewire-0.3 $(VCHAN_PKG)) -lqubesdb
 CFLAGS += $(extra_cflags)
 LDLIBS += $(extra_ldflags)
 LDFLAGS += -ggdb -Wl,--no-as-needed,--no-allow-shlib-undefined,-z,relro,-z,now

@@ -58,10 +58,13 @@ XORG_DRIVER_CHECK_EXT(XV, videoproto)
 # Obtain compiler/linker options for the driver dependencies
 PKG_CHECK_MODULES(XORG, [xorg-server >= 1.0.99.901] xproto fontsproto $REQUIRED_MODULES)
 
-# Checks for libraries.
-AC_CHECK_LIB([xengnttab], [xengntshr_open])
-
-AC_CHECK_HEADER([xengnttab.h])
+# Checks for Xen grant table library (optional for KVM builds)
+AC_CHECK_LIB([xengnttab], [xengntshr_open], [have_xengnttab=yes], [have_xengnttab=no])
+AC_CHECK_HEADER([xengnttab.h], [], [have_xengnttab=no])
+if test "x$have_xengnttab" = "xyes"; then
+    AC_DEFINE([HAVE_XENGNTTAB], [1], [Have Xen grant table library])
+fi
+AM_CONDITIONAL([HAVE_XENGNTTAB], [test "x$have_xengnttab" = "xyes"])
 
 
 DRIVER_NAME=dummy-qubes

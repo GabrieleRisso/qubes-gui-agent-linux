@@ -37,6 +37,7 @@
 #endif
 
 #include <errno.h>
+#include <sys/mman.h>
 
 /*
  * Driver data structures.
@@ -877,6 +878,7 @@ qubes_alloc_pixmap_private(size_t size) {
     priv->refs = (uint32_t *) (((uint8_t *) priv) + sizeof(struct xf86_qubes_pixmap));
     priv->refcount = 0;
 
+#ifdef HAVE_XENGNTTAB
     priv->data = xengntshr_share_pages(dPtr->xgs,
                                        dPtr->gui_domid,
                                        pages,
@@ -888,6 +890,16 @@ qubes_alloc_pixmap_private(size_t size) {
         free(priv);
         return NULL;
     }
+#else
+    priv->data = mmap(NULL, pages * XC_PAGE_SIZE, PROT_READ | PROT_WRITE,
+                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (priv->data == MAP_FAILED) {
+        xf86DrvMsg(DUMMYScrn->scrnIndex, X_ERROR,
+                   "Failed to allocate %zu pages for pixmap!\n", pages);
+        free(priv);
+        return NULL;
+    }
+#endif
 
     return priv;
 }
@@ -930,7 +942,11 @@ qubes_create_pixmap(ScreenPtr pScreen, int width, int height, int depth,
     return pixmap;
 
 err_unshare:
+#ifdef HAVE_XENGNTTAB
     xengntshr_unshare(dPtr->xgs, priv->data, priv->pages);
+#else
+    munmap(priv->data, priv->pages * XC_PAGE_SIZE);
+#endif
     // Also frees refs
     free(priv);
 err_destroy_pixmap:
@@ -963,9 +979,12 @@ void xf86_qubes_free_pixmap_private(struct xf86_qubes_pixmap *priv) {
     uint32_t refcount = priv->refcount;
     assert(refcount < INT32_MAX && "refcount overflow");
     if (refcount == 0) {
+#ifdef HAVE_XENGNTTAB
         DUMMYPtr dPtr = DUMMYPTR(DUMMYScrn);
         xengntshr_unshare(dPtr->xgs, priv->data, priv->pages);
-        // Also frees refs
+#else
+        munmap(priv->data, priv->pages * XC_PAGE_SIZE);
+#endif
         free(priv);
     } else {
         priv->refcount = refcount - 1;
@@ -1044,11 +1063,13 @@ DUMMYScreenInit(SCREEN_INIT_ARGS_DECL)
     dPtr = DUMMYPTR(pScrn);
     DUMMYScrn = pScrn;
 
+#ifdef HAVE_XENGNTTAB
     dPtr->xgs = xengntshr_open(NULL, 0);
     if (dPtr->xgs == NULL) {
         xf86DrvMsg(pScrn->scrnIndex, X_ERROR, "Failed to open xengntshr: %s!\n", strerror(errno));
         return FALSE;
     }
+#endif
 
     if (DUMMY_GLAMOR_GNT_BACKED_FBBASE && dPtr->glamor) {
         dPtr->FBBasePriv = qubes_alloc_pixmap_private(pScrn->videoRam * 1024);

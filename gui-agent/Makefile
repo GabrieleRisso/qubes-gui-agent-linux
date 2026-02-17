@@ -20,12 +20,16 @@
 #
 
 CC ?= gcc
-CFLAGS += -I../include/ `pkg-config --cflags vchan` \
-	  `pkg-config --cflags dbus-1` -g -Wall -Wextra -Werror -fPIC \
+VCHAN_PKG = $(if $(BACKEND_VMM),vchan-$(BACKEND_VMM),vchan)
+BACKEND_VMM_PKGCONFIG = $(shell pkg-config --variable=backend_vmm $(VCHAN_PKG) 2>/dev/null)
+BACKEND_VMM ?= $(firstword $(BACKEND_VMM_PKGCONFIG) xen)
+CFLAGS += -I../include/ $(shell pkg-config --cflags $(VCHAN_PKG)) \
+	  $(shell pkg-config --cflags dbus-1) -g -Wall -Wextra -Werror -fPIC \
+	  -DBACKEND_VMM_$(BACKEND_VMM) \
 	  -Wmissing-prototypes -Wstrict-prototypes -Wold-style-declaration \
 	  -Wold-style-definition
 OBJS = vmside.o txrx-vchan.o error.o list.o encoding.o
-LIBS = -lX11 -lXdamage -lXcomposite -lXfixes `pkg-config --libs vchan` -lqubesdb \
+LIBS = -lX11 -lXdamage -lXcomposite -lXfixes $(shell pkg-config --libs $(VCHAN_PKG)) -lqubesdb \
 	   -lunistring
 
 

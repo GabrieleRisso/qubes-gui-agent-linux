@@ -73,7 +73,9 @@ BuildRequires:	pam-devel
 BuildRequires:	qubes-libvchan-devel
 BuildRequires:	qubes-gui-common-devel >= 4.3.0
 BuildRequires:	qubes-db-devel
+%if "x%{?backend_vmm}" != "xkvm"
 BuildRequires:	xen-devel
+%endif
 BuildRequires:	systemd-rpm-macros
 BuildRequires:	libunistring-devel
 BuildRequires:  dbus-devel

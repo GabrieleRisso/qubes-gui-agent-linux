@@ -13,7 +13,16 @@
 
 #include "compat-api.h"
 
+#ifdef HAVE_XENGNTTAB
 #include <xengnttab.h>
+#else
+#ifndef XC_PAGE_SIZE
+#define XC_PAGE_SIZE 4096
+#endif
+#ifndef XC_PAGE_SHIFT
+#define XC_PAGE_SHIFT 12
+#endif
+#endif
 #include "../../include/list.h"
 #include "../../xf86-qubes-common/include/xf86-qubes-common.h"
 
@@ -89,7 +98,9 @@ typedef struct dummyRec
     Bool prop;
 
     struct genlist queue;
+#ifdef HAVE_XENGNTTAB
     xengntshr_handle *xgs;
+#endif
     uint32_t gui_domid;
 } DUMMYRec, *DUMMYPtr;
 

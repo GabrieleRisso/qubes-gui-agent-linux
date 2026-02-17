@@ -365,10 +365,15 @@ static void process_xevent_damage(Ghandles * g, XID window,
         return;
     wd = l->data;
 
+#ifdef BACKEND_VMM_xen
     if (wd->window_dump_pending) {
         send_pixmap_grant_refs(g, window);
         wd->window_dump_pending = False;
     }
+#else
+    /* Under KVM, skip grant ref sharing; use MSG_SHMIMAGE only */
+    wd->window_dump_pending = False;
+#endif
 
     hdr.type = MSG_SHMIMAGE;
     hdr.window = window;
